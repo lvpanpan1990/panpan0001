@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PAGE = """<!doctype html>
@@ -106,24 +107,28 @@ class HelloHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    env_port = os.environ.get("PORT")
     parser = argparse.ArgumentParser(
         description="Serve a Hello World page using Python's standard library."
     )
     parser.add_argument(
         "--host",
-        default="127.0.0.1",
-        help="Address to bind (default: 127.0.0.1)",
+        default=os.environ.get(
+            "HOST", "0.0.0.0" if env_port else "127.0.0.1"
+        ),
+        help="Address to bind (default: 127.0.0.1, or 0.0.0.0 when PORT is set)",
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=8000,
-        help="Port to listen on (default: 8000)",
+        default=int(env_port or "8000"),
+        help="Port to listen on (default: 8000, or the PORT environment variable)",
     )
     args = parser.parse_args()
 
+    display_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
     with ThreadingHTTPServer((args.host, args.port), HelloHandler) as server:
-        print(f"Hello World is running at http://{args.host}:{args.port}")
+        print(f"Hello World is running at http://{display_host}:{args.port}")
         print("Press Ctrl+C to stop.")
         try:
             server.serve_forever()
